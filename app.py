@@ -6,7 +6,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 app = Flask(__name__, static_folder="static")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 PER_IP_HOUR = int(os.environ.get("PER_IP_HOUR", "30"))     # requests per visitor per hour
 GLOBAL_DAY = int(os.environ.get("GLOBAL_DAY", "1000"))      # total requests per day (protects your free quota)
 SYS = ("You are BIS Sahayak, an expert on the Bureau of Indian Standards, IS codes, the ISI mark, CRS, "
@@ -42,6 +42,8 @@ def gemini(contents, as_json=False):
         body["generationConfig"] = {"responseMimeType": "application/json"}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
                       headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=60)
+       if not r.ok:
+        print("GEMINI ERROR", r.status_code, r.text[:600], flush=True)
     r.raise_for_status()
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
