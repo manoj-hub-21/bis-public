@@ -94,6 +94,8 @@ footer{color:var(--mut);font-size:13px;padding-top:26px}
 var sample=null,$=function(i){return document.getElementById(i)};
 var SYS="You are BIS Sahayak, an expert on the Bureau of Indian Standards, IS codes, the ISI mark, CRS, Hallmarking, Quality Control Orders, BIS-recognised labs and Manak Online. Be accurate and concise. Never invent IS numbers: if unsure of a number or whether certification is mandatory, say so and set confidence low. Advise confirming on bis.gov.in.";
 sample=true;
+async function post(u,b){for(var i=0;i<3;i++){try{var r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});if(r.status===429)throw {code:"rate_limited"};if(r.ok)return await r.json()}catch(e){if(e&&e.code)throw e}await new Promise(function(z){setTimeout(z,4000)})}throw {code:"fail"}}
+fetch("/healthz").catch(function(){});setInterval(function(){fetch("/healthz").catch(function(){})},600000);
 function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function arr(x){return Array.isArray(x)?x:[]}
 function str(x){return x==null?"":typeof x==="string"?x:JSON.stringify(x)}
@@ -101,7 +103,7 @@ function parse(t){t=String(t).replace(/```json|```/g,"");return JSON.parse(t.sli
 function L(){return $("lang").value}
 $("lang").onchange=function(){$("lbadge").textContent=$("lang").options[$("lang").selectedIndex].text};
 function store(k,v){try{if(v===undefined){var r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-async function askJson(p){var r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:p,lang:L()})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw {code:r.status===429?"rate_limited":"fail"};return d}
+async function askJson(p){return await post("/api/ask",{prompt:p,lang:L()})}
 function err(o,e){o.innerHTML="";o.appendChild(el("div",e&&e.code==="rate_limited"?"Too many requests. Please wait a moment.":e&&e.code==="na"?"The AI is not available in this view.":"Could not get an answer. Please try again.","note"))}
 function chips(id,l,fn){l.forEach(function(t){var b=el("button",t,"chip");b.onclick=function(){fn(t)};$(id).appendChild(b)})}
 function lst(h,t,a){a=arr(a);if(!a.length)return;h.appendChild(el("h3",t));var u=el("ul");a.forEach(function(x){u.appendChild(el("li",str(x)))});h.appendChild(u)}
@@ -149,7 +151,7 @@ async function send(t){t=(t||$("cq").value).trim();if(!t||busy)return;$("cq").va
 if(!sample){bub("b","The AI is not available in this view. Open this page while signed in to claude.ai.");return}
 busy=true;$("csend").disabled=true;hist.push({role:"user",content:t});
 var b=bub("b","Thinking…");
-try{var r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:hist.slice(-12),lang:L()})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw {code:r.status===429?"rate_limited":"fail"};b.textContent=d.reply;hist.push({role:"assistant",content:d.reply})}
+try{var d=await post("/api/chat",{messages:hist.slice(-12),lang:L()});b.textContent=d.reply;hist.push({role:"assistant",content:d.reply})}
 catch(e){b.textContent=e&&e.code==="rate_limited"?"Too many requests. Please wait a moment.":"Sorry, I could not answer that. Please try again.";hist.pop()}
 busy=false;$("csend").disabled=false}
 $("csend").onclick=function(){send()};$("cq").onkeydown=function(e){if(e.key==="Enter")send()};

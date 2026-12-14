@@ -40,12 +40,27 @@ def gemini(contents, as_json=False):
     body = {"systemInstruction": {"parts": [{"text": SYS}]}, "contents": contents}
     if as_json:
         body["generationConfig"] = {"responseMimeType": "application/json"}
-    r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
-                      headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=60)
-    if not r.ok:
-        print("GEMINI ERROR", r.status_code, r.text[:600], flush=True)
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+    for i in range(3):
+        try:
+            r = requests.post(url, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=25)
+        except requests.RequestException as e:
+            print("GEMINI NETWORK ERROR", e, flush=True)
+            time.sleep(1.5 * (i + 1))
+            continue
+        if r.ok:
+            cands = r.json().get("candidates") or []
+            parts = (cands[0].get("content", {}).get("parts") or []) if cands else []
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            if text.strip():
+                return text
+            print("GEMINI EMPTY", r.text[:400], flush=True)
+        else:
+            print("GEMINI ERROR", r.status_code, r.text[:600], flush=True)
+            if r.status_code not in (429, 500, 502, 503, 504):
+                break
+        time.sleep(1.5 * (i + 1))
+    raise RuntimeError("gemini failed")
 
 def lang_of(d):
     return {"Hindi": "Hindi", "Kannada": "Kannada"}.get(d.get("lang"), "English")
