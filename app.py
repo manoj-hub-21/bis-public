@@ -42,7 +42,7 @@ def gemini(contents, as_json=False):
         body["generationConfig"] = {"responseMimeType": "application/json"}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
                       headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json=body, timeout=60)
-       if not r.ok:
+    if not r.ok:
         print("GEMINI ERROR", r.status_code, r.text[:600], flush=True)
     r.raise_for_status()
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
